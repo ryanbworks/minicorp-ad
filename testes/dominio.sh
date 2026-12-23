@@ -15,6 +15,8 @@ passa "DNS: registro SRV do Kerberos" dc "host -t SRV _kerberos._udp.$D | grep -
 passa "DNS: resolve nomes externos" dc "host deb.debian.org"
 passa "Kerberos: ana.souza recebe ticket" dc "echo '$SENHA_FUNC' | kinit ana.souza && klist -s; r=\$?; kdestroy; exit \$r"
 passa "Banco do AD íntegro" dc "sudo samba-tool dbcheck --cross-ncs"
+passa "Permissões do sysvol corretas" dc "sudo samba-tool ntacl sysvolcheck"
+passa "GPO vinculada aos funcionários" dc "sudo samba-tool gpo getlink OU=MiniCorp,$B | grep -q Funcionarios"
 passa "LDAPS: certificado válido" openssl s_client -connect 10.0.60.10:636 -verify_hostname dc01.$D -CAfile ~/ca-minicorp/ca.crt -verify_return_error
 recusa "LDAP sem criptografia é recusado" "Strong.*required" ldapsearch -x -H ldap://dc01.$D -D "svc-painel@$D" -w "$SENHA_SVC" -b "$B" -s base
 
