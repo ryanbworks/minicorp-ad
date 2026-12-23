@@ -1,0 +1,39 @@
+[global]
+	workgroup = {{ netbios }}
+	realm = {{ realm }}
+	security = ADS
+	kerberos method = secrets and keytab
+	server min protocol = SMB2_10
+	map to guest = Never
+	load printers = no
+	disable spoolss = yes
+
+	# Usuários do domínio recebem o mesmo UID em qualquer reinstalação
+	idmap config * : backend = tdb
+	idmap config * : range = 3000-7999
+	idmap config {{ netbios }} : backend = rid
+	idmap config {{ netbios }} : range = 10000-999999
+	winbind use default domain = yes
+	template shell = /usr/sbin/nologin
+
+	# Permissões no estilo Windows
+	vfs objects = acl_xattr
+	map acl inherit = yes
+
+[usuarios]
+	comment = Pasta pessoal
+	# %U é o login sem o prefixo do domínio (%u viria como MINICORP\login)
+	path = /srv/usuarios/%U
+	read only = no
+	root preexec = /usr/local/sbin/minicorp-criar-pasta "%U"
+	root preexec close = yes
+	create mask = 0600
+	directory mask = 0700
+
+[setores]
+	comment = Pastas dos setores
+	path = /srv/setores
+	read only = no
+	hide unreadable = yes
+	inherit acls = yes
+	inherit permissions = yes

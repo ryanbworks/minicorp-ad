@@ -1,0 +1,143 @@
+- name: Usar o DNS do domínio
+  ansible.builtin.systemd_service:
+    name: systemd-resolved
+    state: stopped
+    enabled: false
+
+- name: Configurar resolv.conf
+  ansible.builtin.copy:
+    dest: /etc/resolv.conf
+    content: |
+      search {{ dominio }}
+      nameserver {{ ip_dc }}
+    follow: false
+    mode: "0644"
+
+- name: Instalar Samba e ferramentas
+  ansible.builtin.apt:
+    name: [samba, smbclient, winbind, libnss-winbind, krb5-user, attr, xfsprogs, parted, curl]
+
+- name: Criar partição de cada compartilhamento
+  community.general.parted:
+    device: /dev/sdb
+    label: gpt
+    number: "{{ item.numero }}"
+    state: present
+    name: "{{ item.nome }}"
+    part_start: "{{ item.inicio }}"
+    part_end: "{{ item.fim }}"
+  loop:
+    - { numero: 1, nome: usuarios, inicio: 1MiB, fim: 60% }
+    - { numero: 2, nome: setores, inicio: 60%, fim: 100% }
+
+- name: Formatar em XFS
+  community.general.filesystem:
+    dev: "/dev/sdb{{ item }}"
+    fstype: xfs
+  loop: [1, 2]
+
+- name: Montar volumes
+  ansible.posix.mount:
+    path: "/srv/{{ item.nome }}"
+    src: "/dev/disk/by-partlabel/{{ item.nome }}"
+    fstype: xfs
+    opts: "{{ item.opcoes }}"
+    state: mounted
+  loop:
+    - { nome: usuarios, opcoes: "defaults,nofail,uquota" }
+    - { nome: setores, opcoes: "defaults,nofail" }
+
+- name: Definir cota padrão por usuário
+  ansible.builtin.command: "xfs_quota -x -c 'limit -u -d bhard={{ cota_usuario }}' /srv/usuarios"
+  args:
+    creates: "/srv/usuarios/.cota-{{ cota_usuario }}"
+  register: cota
+
+- name: Marcar cota aplicada
+  ansible.builtin.file:
+    path: "/srv/usuarios/.cota-{{ cota_usuario }}"
+    state: touch
+    mode: "0600"
+  when: cota is changed
+
+- name: Configurar o Samba
+  ansible.builtin.template:
+    src: smb.conf.j2
+    dest: /etc/samba/smb.conf
+    mode: "0644"
+    validate: testparm -s %s
+  notify: Reiniciar serviços de arquivos
+
+- name: Configurar o Kerberos
+  ansible.builtin.copy:
+    dest: /etc/krb5.conf
+    content: |
+      [libdefaults]
+        default_realm = {{ realm }}
+        dns_lookup_realm = false
+        dns_lookup_kdc = true
+    mode: "0644"
+
+- name: Resolver usuários do domínio no Linux
+  ansible.builtin.lineinfile:
+    path: /etc/nsswitch.conf
+    regexp: "^{{ item }}:"
+    line: "{{ item }}:         files systemd winbind"
+  loop: [passwd, group]
+
+- name: Instalar script que cria a pasta pessoal
+  ansible.builtin.copy:
+    src: criar-pasta.sh
+    dest: /usr/local/sbin/minicorp-criar-pasta
+    mode: "0750"
+
+- name: Verificar entrada no domínio
+  ansible.builtin.command: net ads testjoin
+  register: testjoin
+  changed_when: false
+  failed_when: false
+
+- name: Entrar no domínio
+  ansible.builtin.shell: printf '%s\n' "$SENHA" | net ads join -U Administrator
+  environment:
+    SENHA: "{{ vault_senha_administrator }}"
+  no_log: true
+  when: testjoin.rc != 0
+  notify: Reiniciar serviços de arquivos
+
+- name: Ativar serviços
+  ansible.builtin.service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop: [winbind, smbd]
+
+- name: Aplicar reinícios pendentes
+  ansible.builtin.meta: flush_handlers
+
+- name: Esperar os grupos do domínio
+  ansible.builtin.command: "getent group gg-{{ setores[0] | lower }}"
+  register: grupo
+  until: grupo.rc == 0
+  retries: 15
+  delay: 2
+  changed_when: false
+
+- name: Criar pasta de cada setor
+  ansible.builtin.file:
+    path: "/srv/setores/{{ item }}"
+    state: directory
+    owner: root
+    group: "gg-{{ item | lower }}"
+    mode: "2770"
+  loop: "{{ setores }}"
+
+- name: Herdar a permissão do setor em arquivos novos
+  ansible.posix.acl:
+    path: "/srv/setores/{{ item }}"
+    default: true
+    etype: group
+    entity: "gg-{{ item | lower }}"
+    permissions: rwx
+    state: present
+  loop: "{{ setores }}"
