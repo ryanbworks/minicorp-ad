@@ -1,0 +1,27 @@
+# Segredos: nunca versionar
+.vault-pass
+*.key
+*.pem
+*.pfx
+.env
+infra/config.env
+ansible/group_vars/all/vault.yml
+windows/autounattend.xml
+
+# .NET
+bin/
+obj/
+*.db
+*.db-*
+TestResults/
+
+# Imagens de disco e ISOs
+*.iso
+*.qcow2
+
+# Editor e sistema
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
