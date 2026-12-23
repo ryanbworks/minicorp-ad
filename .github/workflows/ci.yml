@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  painel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test painel/MiniCorp.Painel.slnx --configuration Release
+
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verificar scripts Bash
+        run: shellcheck -S warning infra/*.sh ansible/*.sh ansible/roles/*/files/*.sh painel/*.sh testes/*.sh
+      - name: Verificar sintaxe do Ansible
+        run: |
+          pipx install ansible-core==2.19.*
+          ansible-galaxy collection install community.general ansible.posix
+          cd ansible
+          echo ci > ~/.vault-pass
+          ansible-playbook site.yml --syntax-check
