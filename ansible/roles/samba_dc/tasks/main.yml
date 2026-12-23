@@ -149,3 +149,29 @@
   no_log: true
   register: dns
   changed_when: "'MUDOU' in dns.stdout"
+
+- name: Criar pasta dos arquivos da GPO
+  ansible.builtin.file:
+    path: /usr/local/share/minicorp
+    state: directory
+    mode: "0755"
+
+- name: Copiar arquivos da GPO
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/usr/local/share/minicorp/{{ item }}"
+    mode: "{{ '0750' if item.endswith('.sh') else '0644' }}"
+  loop: [aplicar-gpo.sh, gpo-registro.json, gpo-unidades.xml, papel-de-parede.jpg]
+  register: arquivos_gpo
+
+- name: Verificar se a GPO existe
+  ansible.builtin.command: samba-tool gpo listall
+  register: gpos
+  changed_when: false
+
+- name: Aplicar GPO dos funcionários
+  ansible.builtin.command: "/usr/local/share/minicorp/aplicar-gpo.sh {{ dominio }} {{ base_dn }} /usr/local/share/minicorp"
+  environment:
+    SENHA: "{{ vault_senha_administrator }}"
+  no_log: true
+  when: arquivos_gpo is changed or 'MiniCorp - Funcionarios' not in gpos.stdout
