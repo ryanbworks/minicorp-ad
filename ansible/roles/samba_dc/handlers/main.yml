@@ -1,0 +1,9 @@
+- name: Reiniciar samba
+  ansible.builtin.service:
+    name: samba-ad-dc
+    state: restarted
+
+- name: Reiniciar chrony
+  ansible.builtin.service:
+    name: chrony
+    state: restarted

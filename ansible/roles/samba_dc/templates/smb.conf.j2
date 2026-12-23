@@ -1,0 +1,26 @@
+[global]
+	workgroup = {{ netbios }}
+	realm = {{ realm }}
+	netbios name = {{ inventory_hostname | upper }}
+	server role = active directory domain controller
+	ad dc functional level = 2016
+	dns forwarder = {{ dns_externo }}
+
+	# LDAPS com certificado da CA do lab
+	tls enabled = yes
+	tls keyfile = tls/minicorp.key
+	tls certfile = tls/minicorp.crt
+	tls cafile = tls/minicorp-ca.crt
+
+	# Sem protocolos antigos
+	server min protocol = SMB2_10
+	ntlm auth = ntlmv2-only
+	log level = 1 auth_audit:3
+
+[sysvol]
+	path = /var/lib/samba/sysvol
+	read only = No
+
+[netlogon]
+	path = /var/lib/samba/sysvol/{{ dominio }}/scripts
+	read only = No

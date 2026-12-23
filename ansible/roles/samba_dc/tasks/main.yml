@@ -1,0 +1,151 @@
+- name: Instalar Samba AD
+  ansible.builtin.apt:
+    name: [samba-ad-dc, samba, winbind, libnss-winbind, krb5-user, smbclient, ldb-tools, ldap-utils]
+
+- name: Desativar serviços de servidor membro
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+    masked: true
+  loop: [smbd, nmbd, winbind]
+
+- name: Verificar se o domínio já existe
+  ansible.builtin.stat:
+    path: /var/lib/samba/private/sam.ldb
+  register: sam
+
+- name: Remover configuração padrão do Samba
+  ansible.builtin.file:
+    path: /etc/samba/smb.conf
+    state: absent
+  when: not sam.stat.exists
+
+- name: Provisionar o domínio
+  ansible.builtin.command:
+    argv:
+      - samba-tool
+      - domain
+      - provision
+      - --realm={{ realm }}
+      - --domain={{ netbios }}
+      - --server-role=dc
+      - --dns-backend=SAMBA_INTERNAL
+      - --function-level=2016
+      - --option=ad dc functional level = 2016
+      - --host-ip={{ ip_dc }}
+      - --adminpass={{ vault_senha_administrator }}
+  no_log: true
+  when: not sam.stat.exists
+
+- name: Liberar a porta 53
+  ansible.builtin.systemd_service:
+    name: systemd-resolved
+    state: stopped
+    enabled: false
+
+- name: Usar o próprio DNS
+  ansible.builtin.copy:
+    dest: /etc/resolv.conf
+    content: |
+      search {{ dominio }}
+      nameserver {{ ip_dc }}
+    follow: false
+    mode: "0644"
+
+- name: Instalar certificado do LDAPS
+  ansible.builtin.copy:
+    src: "{{ pasta_ca }}/{{ item.origem }}"
+    dest: "/var/lib/samba/private/tls/{{ item.destino }}"
+    owner: root
+    group: root
+    mode: "{{ item.modo }}"
+  loop:
+    - { origem: dc01.key, destino: minicorp.key, modo: "0600" }
+    - { origem: dc01.crt, destino: minicorp.crt, modo: "0644" }
+    - { origem: ca.crt, destino: minicorp-ca.crt, modo: "0644" }
+  no_log: true
+  notify: Reiniciar samba
+
+- name: Configurar o Samba
+  ansible.builtin.template:
+    src: smb.conf.j2
+    dest: /etc/samba/smb.conf
+    mode: "0644"
+    validate: testparm -s %s
+  notify: Reiniciar samba
+
+- name: Configurar o Kerberos
+  ansible.builtin.copy:
+    src: /var/lib/samba/private/krb5.conf
+    dest: /etc/krb5.conf
+    remote_src: true
+    mode: "0644"
+
+- name: Permitir que o chrony assine horários para o Windows
+  ansible.builtin.file:
+    path: /var/lib/samba/ntp_signd
+    state: directory
+    owner: root
+    group: _chrony
+    mode: "0750"
+
+- name: Configurar servidor de horário
+  ansible.builtin.copy:
+    dest: /etc/chrony/conf.d/minicorp.conf
+    content: |
+      allow {{ rede_lab }}
+      ntpsigndsocket /var/lib/samba/ntp_signd
+    mode: "0644"
+  notify: Reiniciar chrony
+
+- name: Ativar o controlador de domínio
+  ansible.builtin.systemd_service:
+    name: samba-ad-dc
+    state: started
+    enabled: true
+    masked: false
+
+- name: Aplicar reinícios pendentes
+  ansible.builtin.meta: flush_handlers
+
+- name: Esperar o LDAPS
+  ansible.builtin.wait_for:
+    host: "{{ ip_dc }}"
+    port: 636
+    timeout: 60
+
+- name: Instalar script de estrutura
+  ansible.builtin.copy:
+    src: aplicar_estrutura.py
+    dest: /usr/local/sbin/minicorp-estrutura
+    mode: "0750"
+
+- name: Criar OUs, grupos, usuários, política e delegação
+  ansible.builtin.command: /usr/local/sbin/minicorp-estrutura
+  args:
+    stdin: "{{ estrutura | to_json }}"
+  vars:
+    estrutura:
+      base_dn: "{{ base_dn }}"
+      dominio: "{{ dominio }}"
+      setores: "{{ setores }}"
+      funcionarios: "{{ funcionarios }}"
+      senha_funcionarios: "{{ vault_senha_funcionarios }}"
+      senha_svc_painel: "{{ vault_senha_svc_painel }}"
+      senha_admin_painel: "{{ vault_senha_admin_painel }}"
+  no_log: true
+  register: resultado
+  changed_when: "'MUDOU' in resultado.stdout"
+
+- name: Registrar o painel no DNS
+  ansible.builtin.shell: |
+    set -e
+    if samba-tool dns query 127.0.0.1 {{ dominio }} painel A -U Administrator --password="$SENHA" 2>/dev/null | grep -q '{{ hostvars.painel.ansible_host }}'; then exit 0; fi
+    samba-tool dns add 127.0.0.1 {{ dominio }} painel A {{ hostvars.painel.ansible_host }} -U Administrator --password="$SENHA"
+    echo MUDOU
+  environment:
+    SENHA: "{{ vault_senha_administrator }}"
+  no_log: true
+  register: dns
+  changed_when: "'MUDOU' in dns.stdout"
