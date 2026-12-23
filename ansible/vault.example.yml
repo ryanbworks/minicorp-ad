@@ -1,0 +1,7 @@
+# Modelo dos segredos. O arquivo real (group_vars/all/vault.yml) é criado
+# com senhas aleatórias por gerar-segredos.sh e fica fora do Git.
+vault_senha_administrator: ""
+vault_senha_svc_painel: ""
+vault_senha_admin_painel: ""
+vault_senha_funcionarios: ""
+vault_token_uso: ""

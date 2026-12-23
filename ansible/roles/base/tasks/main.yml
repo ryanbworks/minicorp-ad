@@ -1,0 +1,40 @@
+- name: Instalar pacotes básicos
+  ansible.builtin.apt:
+    name: [chrony, qemu-guest-agent, acl, dnsutils, unattended-upgrades]
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Definir fuso horário
+  community.general.timezone:
+    name: "{{ fuso }}"
+
+- name: Iniciar agente do Proxmox
+  ansible.builtin.service:
+    name: qemu-guest-agent
+    state: started
+
+- name: Impedir que o cloud-init reescreva o arquivo hosts
+  ansible.builtin.copy:
+    dest: /etc/cloud/cloud.cfg.d/99-minicorp.cfg
+    content: "manage_etc_hosts: false\n"
+    mode: "0644"
+
+- name: Associar o nome da máquina ao IP real
+  ansible.builtin.copy:
+    dest: /etc/hosts
+    content: |
+      127.0.0.1 localhost
+      {{ ansible_host }} {{ inventory_hostname }}.{{ dominio }} {{ inventory_hostname }}
+      ::1 localhost ip6-localhost ip6-loopback
+    mode: "0644"
+
+- name: Confiar na CA do lab
+  ansible.builtin.copy:
+    src: "{{ pasta_ca }}/ca.crt"
+    dest: /usr/local/share/ca-certificates/minicorp.crt
+    mode: "0644"
+  register: ca_copiada
+
+- name: Atualizar certificados confiáveis
+  ansible.builtin.command: update-ca-certificates
+  when: ca_copiada is changed

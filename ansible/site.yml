@@ -1,0 +1,18 @@
+- name: Autoridade certificadora do lab
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  roles: [ca]
+  tags: [ca]
+
+- name: Controlador de domínio
+  hosts: controlador
+  become: true
+  roles: [base, samba_dc]
+  tags: [dc]
+
+- name: Servidor de arquivos
+  hosts: arquivos
+  become: true
+  roles: [base, file_server]
+  tags: [arquivos]

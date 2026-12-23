@@ -1,0 +1,21 @@
+dominio: corp.minicorp.internal
+realm: CORP.MINICORP.INTERNAL
+netbios: MINICORP
+base_dn: DC=corp,DC=minicorp,DC=internal
+rede_lab: 10.0.60.0/24
+dns_externo: 1.1.1.1
+ip_dc: 10.0.60.10
+fuso: America/Sao_Paulo
+
+# Endereço extra pelo qual o painel é acessado fora da VLAN do lab
+ip_painel_externo: 10.0.0.60
+
+setores: [RH, Financeiro, TI]
+cota_usuario: 2g
+
+# Pessoas fictícias
+funcionarios:
+  - { login: ana.souza, nome: Ana, sobrenome: Souza, setor: RH, cargo: Analista de RH }
+  - { login: bruno.lima, nome: Bruno, sobrenome: Lima, setor: Financeiro, cargo: Analista financeiro }
+  - { login: carla.dias, nome: Carla, sobrenome: Dias, setor: TI, cargo: Analista de suporte }
+pasta_ca: "{{ lookup('env', 'HOME') }}/ca-minicorp"

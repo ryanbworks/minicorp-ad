@@ -1,0 +1,15 @@
+all:
+  children:
+    controlador:
+      hosts:
+        dc01: { ansible_host: 10.0.60.10, ansible_user: debian }
+    arquivos:
+      hosts:
+        fs01: { ansible_host: 10.0.60.11, ansible_user: debian }
+    web:
+      hosts:
+        painel: { ansible_host: 10.0.60.12, ansible_user: root }
+    dominio:
+      children:
+        controlador:
+        arquivos:

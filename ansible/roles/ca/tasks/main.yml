@@ -1,0 +1,32 @@
+- name: Criar pasta da CA
+  ansible.builtin.file:
+    path: "{{ pasta_ca }}"
+    state: directory
+    mode: "0700"
+
+- name: Gerar certificado raiz
+  ansible.builtin.command:
+    cmd: >-
+      openssl req -x509 -newkey rsa:3072 -nodes -sha256 -days 1825
+      -subj "/O=MiniCorp Lab/CN=MiniCorp Lab CA"
+      -addext "basicConstraints=critical,CA:TRUE,pathlen:0"
+      -addext "keyUsage=critical,keyCertSign,cRLSign"
+      -keyout ca.key -out ca.crt
+    chdir: "{{ pasta_ca }}"
+    creates: ca.crt
+
+- name: Gerar certificado dos servidores
+  ansible.builtin.shell: |
+    set -e
+    openssl req -newkey rsa:2048 -nodes -subj "/CN={{ item.fqdn }}" -keyout {{ item.nome }}.key -out {{ item.nome }}.csr
+    printf 'subjectAltName=%s\nextendedKeyUsage=serverAuth\nbasicConstraints=CA:FALSE\n' "{{ item.san }}" > {{ item.nome }}.ext
+    openssl x509 -req -sha256 -days 825 -in {{ item.nome }}.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
+      -extfile {{ item.nome }}.ext -out {{ item.nome }}.crt
+  args:
+    chdir: "{{ pasta_ca }}"
+    creates: "{{ item.nome }}.crt"
+  loop:
+    - { nome: dc01, fqdn: "dc01.{{ dominio }}", san: "DNS:dc01.{{ dominio }},DNS:{{ dominio }}" }
+    - { nome: painel, fqdn: "painel.{{ dominio }}", san: "DNS:painel.{{ dominio }},IP:{{ ip_painel_externo }}" }
+  loop_control:
+    label: "{{ item.fqdn }}"
