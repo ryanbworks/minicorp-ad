@@ -1,0 +1,80 @@
+- name: Instalar dependências
+  ansible.builtin.apt:
+    name: [libldap2, ca-certificates, tzdata, rsync]
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Definir fuso horário
+  ansible.builtin.file:
+    src: "/usr/share/zoneinfo/{{ fuso }}"
+    dest: /etc/localtime
+    state: link
+    force: true
+  notify: Reiniciar painel
+
+- name: Criar usuário do serviço
+  ansible.builtin.user:
+    name: painel
+    system: true
+    shell: /usr/sbin/nologin
+    home: /var/lib/minicorp-painel
+    create_home: false
+
+- name: Copiar aplicação
+  ansible.posix.synchronize:
+    src: "{{ playbook_dir }}/../publicar/"
+    dest: /opt/minicorp-painel/
+    delete: true
+    checksum: true
+    times: false
+    owner: false
+    group: false
+    rsync_opts: ["--chmod=D755,F755"]
+  notify: Reiniciar painel
+
+- name: Criar pasta de configuração
+  ansible.builtin.file:
+    path: /etc/minicorp-painel
+    state: directory
+    group: painel
+    mode: "0750"
+
+- name: Instalar certificados
+  ansible.builtin.copy:
+    src: "{{ pasta_ca }}/{{ item }}"
+    dest: "/etc/minicorp-painel/{{ item }}"
+    group: painel
+    mode: "0640"
+  loop: [ca.crt, painel.crt, painel.key]
+  no_log: true
+  notify: Reiniciar painel
+
+- name: Configurar painel
+  ansible.builtin.template:
+    src: painel.env.j2
+    dest: /etc/minicorp-painel/painel.env
+    mode: "0600"
+  no_log: true
+  notify: Reiniciar painel
+
+- name: Instalar serviço
+  ansible.builtin.template:
+    src: minicorp-painel.service.j2
+    dest: /etc/systemd/system/minicorp-painel.service
+    mode: "0644"
+  notify: Reiniciar painel
+
+- name: Ativar painel
+  ansible.builtin.systemd_service:
+    name: minicorp-painel
+    state: started
+    enabled: true
+    daemon_reload: true
+
+- name: Aplicar reinícios pendentes
+  ansible.builtin.meta: flush_handlers
+
+- name: Esperar o painel responder
+  ansible.builtin.wait_for:
+    port: 443
+    timeout: 30

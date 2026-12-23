@@ -1,0 +1,51 @@
+- name: Instalar script de envio
+  ansible.builtin.copy:
+    src: enviar-uso.py
+    dest: /usr/local/sbin/minicorp-enviar-uso
+    mode: "0750"
+
+- name: Guardar endereço e token do painel
+  ansible.builtin.copy:
+    dest: /etc/minicorp-uso.env
+    content: |
+      URL_PAINEL=https://painel.{{ dominio }}/api/uso
+      TOKEN_USO={{ vault_token_uso }}
+    mode: "0600"
+  no_log: true
+
+- name: Criar serviço e timer
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/minicorp-uso.{{ item.tipo }}"
+    content: "{{ item.conteudo }}"
+    mode: "0644"
+  loop:
+    - tipo: service
+      conteudo: |
+        [Unit]
+        Description=Envia o espaço usado ao painel
+        After=winbind.service
+
+        [Service]
+        Type=oneshot
+        EnvironmentFile=/etc/minicorp-uso.env
+        ExecStart=/usr/local/sbin/minicorp-enviar-uso
+    - tipo: timer
+      conteudo: |
+        [Unit]
+        Description=Envia o espaço usado a cada 5 minutos
+
+        [Timer]
+        OnBootSec=2min
+        OnUnitActiveSec=5min
+
+        [Install]
+        WantedBy=timers.target
+  loop_control:
+    label: "{{ item.tipo }}"
+
+- name: Ativar timer
+  ansible.builtin.systemd_service:
+    name: minicorp-uso.timer
+    state: started
+    enabled: true
+    daemon_reload: true

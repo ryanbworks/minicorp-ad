@@ -1,0 +1,26 @@
+[Unit]
+Description=Painel da MiniCorp
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/opt/minicorp-painel/MiniCorp.Painel
+WorkingDirectory=/opt/minicorp-painel
+EnvironmentFile=/etc/minicorp-painel/painel.env
+User=painel
+StateDirectory=minicorp-painel
+StateDirectoryMode=0700
+Restart=on-failure
+RestartSec=5
+
+# A aplicação só precisa da porta 443 e da própria pasta de dados
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

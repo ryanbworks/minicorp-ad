@@ -16,3 +16,14 @@
   become: true
   roles: [base, file_server]
   tags: [arquivos]
+
+- name: Painel
+  hosts: web
+  roles: [painel]
+  tags: [painel]
+
+- name: Envio do espaço usado
+  hosts: arquivos
+  become: true
+  roles: [uso_disco]
+  tags: [painel, uso]
