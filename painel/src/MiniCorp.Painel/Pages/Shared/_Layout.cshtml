@@ -1,0 +1,33 @@
+@inject IConfiguration Config
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>@ViewData["Title"] · MiniCorp</title>
+  <link rel="icon" href="~/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+</head>
+<body>
+  <a class="pular" href="#conteudo">Ir para o conteúdo</a>
+  <header class="topo">
+    <a class="marca" asp-page="/Index"><img src="~/favicon.svg" alt="" width="28" height="28">MiniCorp</a>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+      <nav aria-label="Principal">
+        <a asp-page="/Index">Funcionários</a>
+        <a asp-page="/Historico">Histórico</a>
+      </nav>
+      <form method="post" asp-page="/Entrar" asp-page-handler="Sair" class="sair">
+        <span>@User.Identity.Name</span>
+        <button class="link">Sair</button>
+      </form>
+    }
+  </header>
+  @if (Config["Modo"] == "Demo")
+  {
+    <p class="faixa">Modo demonstração: dados fictícios, guardados só na memória.</p>
+  }
+  <main id="conteudo">@RenderBody()</main>
+</body>
+</html>

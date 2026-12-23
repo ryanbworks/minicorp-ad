@@ -1,0 +1,57 @@
+:root {
+  --fundo: #f5f7f6; --papel: #fff; --texto: #17211e; --suave: #56645f; --linha: #d9e0dd;
+  --verde: #0f5c4d; --verde-claro: #e2f1ec; --vermelho: #a4262c; --vermelho-claro: #fbe9e9; --ambar-claro: #fff4d6;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 4px; }
+h2 { font-size: 1.05rem; margin: 0 0 4px; }
+a { color: var(--verde); }
+:focus-visible { outline: 3px solid #57a894; outline-offset: 2px; }
+.pular { position: absolute; left: -999px; }
+.pular:focus { left: 12px; top: 12px; background: var(--papel); padding: 8px 12px; }
+.topo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; padding: 12px 20px; background: var(--papel); border-bottom: 1px solid var(--linha); }
+.marca { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--texto); text-decoration: none; }
+nav { display: flex; gap: 20px; }
+.sair { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.faixa { margin: 0; padding: 8px 20px; background: var(--ambar-claro); font-size: .9rem; text-align: center; }
+.suave { color: var(--suave); margin: 0 0 16px; }
+.cabecalho { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.cartao { background: var(--papel); border: 1px solid var(--linha); border-radius: 10px; padding: 24px; max-width: 680px; }
+.estreito { max-width: 400px; margin: 5vh auto 0; }
+.grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 16px; }
+.dupla { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 16px; }
+label { display: block; font-weight: 600; font-size: .92rem; margin: 14px 0 4px; }
+input, select { width: 100%; padding: 9px 11px; font: inherit; color: inherit; background: var(--papel); border: 1px solid #8b9994; border-radius: 6px; }
+button, .botao { display: inline-block; padding: 9px 16px; font: inherit; font-weight: 600; color: var(--verde); background: var(--papel); border: 1px solid var(--verde); border-radius: 6px; cursor: pointer; text-decoration: none; }
+button:hover, .botao:hover { background: var(--verde-claro); }
+.principal { color: #fff; background: var(--verde); }
+.principal:hover { background: #0a4439; }
+.perigo { color: var(--vermelho); border-color: var(--vermelho); }
+.perigo:hover { background: var(--vermelho-claro); }
+.link { border: 0; padding: 0; text-decoration: underline; background: none; }
+.cartao form > button { margin-top: 18px; }
+.acoes { display: flex; align-items: center; gap: 18px; margin-top: 22px; }
+.filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+.filtros label { margin: 0; }
+.filtros input { width: 220px; }
+.filtros select { width: 150px; }
+.rolagem { overflow-x: auto; background: var(--papel); border: 1px solid var(--linha); border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--linha); vertical-align: middle; }
+th { font-size: .85rem; color: var(--suave); }
+tr:last-child td { border-bottom: 0; }
+td small, .uso small { display: block; color: var(--suave); }
+meter { width: 130px; height: 12px; }
+.situacao { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: .85rem; font-weight: 600; }
+.ativa { color: var(--verde); background: var(--verde-claro); }
+.inativa { color: var(--vermelho); background: var(--vermelho-claro); }
+.erro { color: var(--vermelho); font-size: .92rem; }
+.erro ul { margin: 0; padding: 0; list-style: none; }
+.certo { color: var(--verde); font-weight: 600; }
+.vazio { padding: 40px; text-align: center; color: var(--suave); background: var(--papel); border: 1px dashed var(--linha); border-radius: 10px; }
+.senha { margin: 16px 0; padding: 16px; background: var(--verde-claro); border-radius: 8px; }
+.senha p { margin: 0; }
+.senha code { display: block; margin: 6px 0; font-size: 1.5rem; letter-spacing: .06em; user-select: all; }
+.dica { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--linha); font-size: .92rem; }

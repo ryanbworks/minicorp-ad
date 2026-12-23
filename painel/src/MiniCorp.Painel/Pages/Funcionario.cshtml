@@ -1,0 +1,49 @@
+@page "/funcionario/{login}"
+@model FuncionarioModel
+@{ var p = Model.Pessoa; ViewData["Title"] = p.Nome; }
+<p><a asp-page="/Index">← Funcionários</a></p>
+<div class="cabecalho">
+  <div>
+    <h1>@p.Nome</h1>
+    <p class="suave">@p.Login · @p.Cargo · @p.Setor</p>
+  </div>
+  <span class="situacao @(p.Ativo ? "ativa" : "inativa")">@(p.Ativo ? "Ativo" : "Desativado")</span>
+</div>
+@if (Model.Erro is not null) { <p class="erro" role="alert">@Model.Erro</p> }
+@if (Model.Aviso is not null) { <p class="certo" role="status">@Model.Aviso</p> }
+@if (Model.SenhaGerada is not null) { <partial name="_SenhaGerada" model="Model.SenhaGerada" /> }
+<div class="grade">
+  <section class="cartao">
+    <h2>Pasta pessoal</h2>
+    <partial name="_Uso" model="Model.Uso" />
+  </section>
+  <section class="cartao">
+    <h2>Setor</h2>
+    <p class="suave">A pessoa perde o acesso à pasta do setor atual.</p>
+    <form method="post" asp-page-handler="Setor">
+      <label for="setor">Mover para</label>
+      <select id="setor" name="setor">
+        @foreach (var s in Model.Setores.Where(s => s != p.Setor)) { <option>@s</option> }
+      </select>
+      <button>Trocar setor</button>
+    </form>
+  </section>
+  <section class="cartao">
+    <h2>Senha</h2>
+    <p class="suave">Gera uma senha temporária e desbloqueia a conta.</p>
+    <form method="post" asp-page-handler="Senha"><button>Redefinir senha</button></form>
+  </section>
+  <section class="cartao">
+    <h2>Acesso</h2>
+    @if (p.Ativo)
+    {
+      <p class="suave">Impede novos logins. Os arquivos são mantidos.</p>
+      <form method="post" asp-page-handler="Desativar"><button class="perigo">Desativar conta</button></form>
+    }
+    else
+    {
+      <p class="suave">Permite que a pessoa volte a entrar.</p>
+      <form method="post" asp-page-handler="Ativar"><button>Ativar conta</button></form>
+    }
+  </section>
+</div>

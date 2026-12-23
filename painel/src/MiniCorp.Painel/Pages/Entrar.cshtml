@@ -1,0 +1,20 @@
+@page
+@model EntrarModel
+@inject IConfiguration Config
+@{ ViewData["Title"] = "Entrar"; }
+<section class="cartao estreito">
+  <h1>Entrar no painel</h1>
+  <p class="suave">Use sua conta do domínio.</p>
+  <form method="post">
+    @if (!ViewData.ModelState.IsValid) { <div asp-validation-summary="All" class="erro" role="alert"></div> }
+    <label asp-for="Usuario">Usuário</label>
+    <input asp-for="Usuario" autocomplete="username" autocapitalize="none" autofocus>
+    <label asp-for="Senha">Senha</label>
+    <input asp-for="Senha" type="password" autocomplete="current-password">
+    <button class="principal">Entrar</button>
+  </form>
+  @if (Config["Modo"] == "Demo")
+  {
+    <p class="dica">Na demonstração, entre com <b>@DemoDirectoryService.LoginDemo</b> e senha <b>@DemoDirectoryService.SenhaDemo</b>.</p>
+  }
+</section>

@@ -1,0 +1,17 @@
+@model Uso
+@if (Model.Limite == 0)
+{
+  <span class="suave">Sem dados</span>
+}
+else
+{
+  <div class="uso">
+    <meter min="0" max="100" high="80" value="@Model.Percentual" aria-label="Espaço usado"></meter>
+    <small>@(Formato(Model.Usado)) de @(Formato(Model.Limite))</small>
+  </div>
+}
+@functions {
+  static string Formato(long bytes) => bytes >= 1L << 30
+    ? $"{bytes / (double)(1L << 30):0.#} GB".Replace('.', ',')
+    : $"{bytes / (double)(1L << 20):0} MB";
+}

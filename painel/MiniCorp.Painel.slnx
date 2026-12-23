@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MiniCorp.Painel/MiniCorp.Painel.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MiniCorp.Painel.Tests/MiniCorp.Painel.Tests.csproj" />
+  </Folder>
+</Solution>

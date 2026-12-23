@@ -1,0 +1,23 @@
+@page
+@model HistoricoModel
+@{ ViewData["Title"] = "Histórico"; }
+<h1>Histórico</h1>
+<p class="suave">Últimas 200 ações feitas pelo painel.</p>
+@if (Model.Registros.Count == 0)
+{
+  <p class="vazio">Nada registrado ainda.</p>
+}
+else
+{
+  <div class="rolagem">
+    <table>
+      <thead><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Conta</th><th>IP</th></tr></thead>
+      <tbody>
+      @foreach (var r in Model.Registros)
+      {
+        <tr><td>@r.Quando.ToString("dd/MM/yyyy HH:mm")</td><td>@r.Operador</td><td>@r.Acao</td><td>@r.Alvo</td><td>@r.Ip</td></tr>
+      }
+      </tbody>
+    </table>
+  </div>
+}

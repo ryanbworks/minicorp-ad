@@ -1,0 +1,40 @@
+@page
+@model NovoModel
+@{ ViewData["Title"] = "Novo funcionário"; }
+@if (Model.SenhaGerada is not null)
+{
+  <section class="cartao">
+    <h1>Conta criada</h1>
+    <p>@Model.Dados.Nome já pode entrar no Windows como <b>MINICORP\@Model.Dados.LoginDesejado</b>. As pastas U: e S: aparecem no primeiro login.</p>
+    <partial name="_SenhaGerada" model="Model.SenhaGerada" />
+    <a class="botao" asp-page="/Index">Voltar para a lista</a>
+  </section>
+}
+else
+{
+  <section class="cartao">
+    <h1>Novo funcionário</h1>
+    <form method="post">
+      @if (!ViewData.ModelState.IsValid) { <div asp-validation-summary="ModelOnly" class="erro" role="alert"></div> }
+      <div class="dupla">
+        <div><label asp-for="Dados.Nome">Nome</label><input asp-for="Dados.Nome" autofocus><span asp-validation-for="Dados.Nome" class="erro"></span></div>
+        <div><label asp-for="Dados.Sobrenome">Sobrenome</label><input asp-for="Dados.Sobrenome"><span asp-validation-for="Dados.Sobrenome" class="erro"></span></div>
+      </div>
+      <label asp-for="Dados.LoginDesejado">Login</label>
+      <input asp-for="Dados.LoginDesejado" placeholder="nome.sobrenome" autocapitalize="none">
+      <span asp-validation-for="Dados.LoginDesejado" class="erro"></span>
+      <div class="dupla">
+        <div>
+          <label asp-for="Dados.Setor">Setor</label>
+          <select asp-for="Dados.Setor">
+            <option value="">Escolha</option>
+            @foreach (var s in Model.Setores) { <option>@s</option> }
+          </select>
+          <span asp-validation-for="Dados.Setor" class="erro"></span>
+        </div>
+        <div><label asp-for="Dados.Cargo">Cargo</label><input asp-for="Dados.Cargo"><span asp-validation-for="Dados.Cargo" class="erro"></span></div>
+      </div>
+      <div class="acoes"><button class="principal">Criar conta</button><a asp-page="/Index">Cancelar</a></div>
+    </form>
+  </section>
+}

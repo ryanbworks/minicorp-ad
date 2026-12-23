@@ -1,0 +1,45 @@
+@page
+@model IndexModel
+@{ ViewData["Title"] = "Funcionários"; }
+<div class="cabecalho">
+  <div>
+    <h1>Funcionários</h1>
+    <p class="suave">@Model.Ativos ativos de @Model.Total</p>
+  </div>
+  <a class="botao principal" asp-page="/Novo">Novo funcionário</a>
+</div>
+@if (Model.Erro is not null) { <p class="erro" role="alert">@Model.Erro</p> }
+<form method="get" class="filtros">
+  <label for="busca">Buscar</label>
+  <input id="busca" name="busca" value="@Model.Busca" placeholder="Nome ou login">
+  <label for="setor">Setor</label>
+  <select id="setor" name="setor">
+    <option value="">Todos</option>
+    @foreach (var s in Model.Setores) { <option selected="@(s == Model.Setor)">@s</option> }
+  </select>
+  <button>Filtrar</button>
+</form>
+@if (Model.Pessoas.Count == 0)
+{
+  <p class="vazio">Nenhum funcionário encontrado.</p>
+}
+else
+{
+  <div class="rolagem">
+    <table>
+      <thead><tr><th>Nome</th><th>Setor</th><th>Cargo</th><th>Pasta pessoal</th><th>Situação</th></tr></thead>
+      <tbody>
+      @foreach (var p in Model.Pessoas)
+      {
+        <tr>
+          <td><a asp-page="/Funcionario" asp-route-login="@p.Login">@p.Nome</a><small>@p.Login</small></td>
+          <td>@p.Setor</td>
+          <td>@p.Cargo</td>
+          <td><partial name="_Uso" model="@(Model.Uso.GetValueOrDefault(p.Login) ?? new Uso(p.Login, 0, 0))" /></td>
+          <td><span class="situacao @(p.Ativo ? "ativa" : "inativa")">@(p.Ativo ? "Ativo" : "Desativado")</span></td>
+        </tr>
+      }
+      </tbody>
+    </table>
+  </div>
+}
