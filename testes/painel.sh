@@ -47,4 +47,6 @@ passa "Volta a ficar ativa" atributo 'userAccountControl: 512'
 passa "Histórico registra as ações" bash -c "grep -q 'Moveu para o setor TI' <<<\"\$1\"" _ "$(web $U/Historico)"
 passa "Senhas não aparecem no log do serviço" bash -c "! ssh -n root@10.0.60.12 journalctl -u minicorp-painel --no-pager | grep -qF '$S1'"
 dc "sudo samba-tool user delete $L" >/dev/null 2>&1
+# Remove do grupo o vínculo antigo da conta de teste apagada
+dc "sudo samba-tool dbcheck CN=GG-RH,OU=Grupos,OU=MiniCorp,DC=corp,DC=minicorp,DC=internal --fix --yes" >/dev/null 2>&1
 resumo
