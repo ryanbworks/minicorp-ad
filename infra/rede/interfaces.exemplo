@@ -1,0 +1,4 @@
+# Acrescentar em /etc/network/interfaces e subir com: ifup vmbr1.60
+auto vmbr1.60
+iface vmbr1.60 inet static
+	address 10.0.60.1/24
