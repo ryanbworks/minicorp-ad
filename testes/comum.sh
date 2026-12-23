@@ -1,3 +1,4 @@
+# shellcheck shell=bash disable=SC2034
 # Funções dos testes. Os segredos vêm do cofre do Ansible e não são impressos.
 segredo() { ansible-vault view group_vars/all/vault.yml | sed -n "s/^vault_$1: \"\(.*\)\"/\1/p"; }
 export LC_ALL=C.UTF-8

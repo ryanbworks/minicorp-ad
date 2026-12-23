@@ -1,5 +1,6 @@
 #!/bin/bash
 # Funções usadas pelos demais scripts. Rodar no host Proxmox, como root.
+# shellcheck disable=SC2034  # as variáveis são usadas por quem carrega este arquivo
 set -euo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 [ -f "$AQUI/config.env" ] || { echo "Crie infra/config.env a partir de config.example.env" >&2; exit 1; }
